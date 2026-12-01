@@ -61,7 +61,7 @@ tasks:
     next:
       - when: "{{ succeeded() }}"
         publish:
-          - original_case_id: "{% for line in result().get((result().keys() | list | first)).split('\n') %}{{ line.split('\t')[0].strip() if line.split('\t')[1].strip() == ctx().dna_sample_id }}{% endfor %}"
+          - original_case_id: "{% for line in result().get((result().keys() | list | first)).stdout.split('\n') %}{{ line.split('\t')[0].strip() if line.split('\t')[1].strip() == ctx().dna_sample_id }}{% endfor %}"
           - case_id: <% ctx().original_case_id + "_CNV" %>
         do:
           get_run_id
