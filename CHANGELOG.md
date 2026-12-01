@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.4.0](https://github.com/gmc-norr/st2-analysis/compare/v1.3.4...v1.4.0) (2026-12-01)
+
+
+### Features
+
+* add twist solid development testprofile to list of supported ([#128](https://github.com/gmc-norr/st2-analysis/issues/128)) ([53a0d2c](https://github.com/gmc-norr/st2-analysis/commit/53a0d2cdac97dba34996e65d4af970f31c532f92))
+
+
+### Bug Fixes
+
+* **cnv_reanalysis:** filter case view output on display id ([#142](https://github.com/gmc-norr/st2-analysis/issues/142)) ([feec910](https://github.com/gmc-norr/st2-analysis/commit/feec910a04d125a1251cecc8909ff0842c692309))
+
 ## [1.3.4](https://github.com/gmc-norr/st2-analysis/compare/v1.3.3...v1.3.4) (2026-11-26)
 
 
