@@ -1,30 +1,16 @@
 version: "1.0"
+description: Run bcl-convert on run and add analysis to Cleve.
 
-description: Run downstream analysis of a sample with plumber.
 input:
   - run_id
   - host
 
 vars:
-  - msg:
-  - test_profile:
-  - mother_sample_id:
-  - father_sample_id:
-  - sex:
-  - output_dir:
-  - pipeline:
-  - pipeline_version:
-  - pipeline_profile:
-  - plumber_config_version:
-  - plumber_additional_arguments:
-  - case_id:
-  - fastq_files:
-  - analysis_ids:
-  - input_files:
-  - pid:
-
-output:
-  - msg: <% ctx().msg %>
+  - samplesheet:
+  - run_dir:
+  - fastq_dir:
+  - version:
+  - output_files:
 
 tasks:
   get_run_info:
@@ -45,6 +31,7 @@ tasks:
     input:
       cmd: "bcl-convert --bcl-input-directory <% ctx().run_path %> --output-directory <% ctx().fastq_dir %> --sample-sheet <% ctx().samplesheet %>"
       hosts: <% ctx().host %>
+      timeout: 1200
     next:
       - when: "{{ succeeded() }}"
         do: get_version
@@ -58,22 +45,9 @@ tasks:
       - when: "{{ succeeded() }}"
         publish:
           - version: "{{ result().get((result().keys() | list | first)).get('stdout').split('\n')[0].split(' ')[-1] }}"
-        do: get_sample_ids
+        do: get_output_files
 
-  get_sample_ids:
-    action: cleve.get_samplesheet
-    input:
-      run_id: <% ctx(run_id) %>
-      section: Data
-      column: Sample_ID
-    next:
-      - when: "{{ succeeded() }}"
-        publish:
-          - sample_ids: "{{ result().result.body.Sample_ID | unique }}"
-        do:
-          format_cleve_input_files
-
-  format_cleve_input_files:
+  get_output_files:
     action: core.local
     input:
       cmd: 'ls *.fastq.gz'
@@ -94,7 +68,3 @@ tasks:
       software: BCLConvert
       software_version: <% ctx().version %>
       output_files: <% ctx().output_files %>
-    next:
-      - when: "{{ succeeded() }}"
-        publish:
-          - analysis_id: <% result().result.body.analysis_id %>
