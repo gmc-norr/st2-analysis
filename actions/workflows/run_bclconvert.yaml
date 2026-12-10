@@ -1,0 +1,100 @@
+version: "1.0"
+
+description: Run downstream analysis of a sample with plumber.
+input:
+  - run_id
+  - host
+
+vars:
+  - msg:
+  - test_profile:
+  - mother_sample_id:
+  - father_sample_id:
+  - sex:
+  - output_dir:
+  - pipeline:
+  - pipeline_version:
+  - pipeline_profile:
+  - plumber_config_version:
+  - plumber_additional_arguments:
+  - case_id:
+  - fastq_files:
+  - analysis_ids:
+  - input_files:
+  - pid:
+
+output:
+  - msg: <% ctx().msg %>
+
+tasks:
+  get_run_info:
+    action: cleve.get_runs
+    input:
+      run_id: <% ctx().run_id %>
+    next:
+      - when: "{{ succeeded() }}"
+        publish:
+          - samplesheet: <% result().result.body.runs.first().samplesheets.first().path %>
+          - run_dir: <% result().result.body.runs.first().path %>
+          - fastq_dir: <% ctx().run_dir %>/fastq
+        do:
+          run_bclconvert
+
+  run_bclconvert:
+    action: core.remote
+    input:
+      cmd: "bcl-convert --bcl-input-directory <% ctx().run_path %> --output-directory <% ctx().fastq_dir %> --sample-sheet <% ctx().samplesheet %>"
+      hosts: <% ctx().host %>
+    next:
+      - when: "{{ succeeded() }}"
+        do: get_version
+
+  get_version:
+    action: core.remote
+    input:
+      cmd: "bcl-convert --version"
+      hosts: <% ctx().host %>
+    next:
+      - when: "{{ succeeded() }}"
+        publish:
+          - version: "{{ result().get((result().keys() | list | first)).get('stdout').split('\n')[0].split(' ')[-1] }}"
+        do: get_sample_ids
+
+  get_sample_ids:
+    action: cleve.get_samplesheet
+    input:
+      run_id: <% ctx(run_id) %>
+      section: Data
+      column: Sample_ID
+    next:
+      - when: "{{ succeeded() }}"
+        publish:
+          - sample_ids: "{{ result().result.body.Sample_ID | unique }}"
+        do:
+          format_cleve_input_files
+
+  format_cleve_input_files:
+    action: core.local
+    input:
+      cmd: 'ls *.fastq.gz'
+      cwd: <% ctx().fastq_dir %>
+    next:
+      - when: "{{ succeeded() }}"
+        publish:
+          - output_files: <% list().concat(list(result().stdout.split().select({path => $, type => 'fastq', level => 'sample', parent_id => $.split('/')[-1].split('_')[0]}))) %>
+        do:
+          add_analysis_to_cleve
+
+  add_analysis_to_cleve:
+    action: cleve.add_analysis
+    input:
+      run_id: <% ctx().run_id %>
+      state: ready
+      path: <% ctx().fastq_dir %>
+      software: BCLConvert
+      software_version: <% ctx().version %>
+      output_files: <% ctx().output_files %>
+    next:
+      - when: "{{ succeeded() }}"
+        publish:
+          - analysis_id: <% result().result.body.analysis_id %>
