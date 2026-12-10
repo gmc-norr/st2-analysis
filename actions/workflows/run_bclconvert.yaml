@@ -1,0 +1,70 @@
+version: "1.0"
+description: Run bcl-convert on run and add analysis to Cleve.
+
+input:
+  - run_id
+  - host
+
+vars:
+  - samplesheet:
+  - run_dir:
+  - fastq_dir:
+  - version:
+  - output_files:
+
+tasks:
+  get_run_info:
+    action: cleve.get_runs
+    input:
+      run_id: <% ctx().run_id %>
+    next:
+      - when: "{{ succeeded() }}"
+        publish:
+          - samplesheet: <% result().result.body.runs.first().samplesheets.first().path %>
+          - run_dir: <% result().result.body.runs.first().path %>
+          - fastq_dir: <% ctx().run_dir %>/fastq
+        do:
+          run_bclconvert
+
+  run_bclconvert:
+    action: core.remote
+    input:
+      cmd: "bcl-convert --bcl-input-directory <% ctx().run_path %> --output-directory <% ctx().fastq_dir %> --sample-sheet <% ctx().samplesheet %>"
+      hosts: <% ctx().host %>
+      timeout: 1200
+    next:
+      - when: "{{ succeeded() }}"
+        do: get_version
+
+  get_version:
+    action: core.remote
+    input:
+      cmd: "bcl-convert --version"
+      hosts: <% ctx().host %>
+    next:
+      - when: "{{ succeeded() }}"
+        publish:
+          - version: "{{ result().get((result().keys() | list | first)).get('stdout').split('\n')[0].split(' ')[-1] }}"
+        do: get_output_files
+
+  get_output_files:
+    action: core.local
+    input:
+      cmd: 'ls *.fastq.gz'
+      cwd: <% ctx().fastq_dir %>
+    next:
+      - when: "{{ succeeded() }}"
+        publish:
+          - output_files: <% list().concat(list(result().stdout.split().select({path => $, type => 'fastq', level => 'sample', parent_id => $.split('/')[-1].split('_')[0]}))) %>
+        do:
+          add_analysis_to_cleve
+
+  add_analysis_to_cleve:
+    action: cleve.add_analysis
+    input:
+      run_id: <% ctx().run_id %>
+      state: ready
+      path: <% ctx().fastq_dir %>
+      software: BCLConvert
+      software_version: <% ctx().version %>
+      output_files: <% ctx().output_files %>
