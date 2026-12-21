@@ -50,5 +50,6 @@ fi
 echo "sample,lane,fastq_1,fastq_2,sex,phenotype,paternal_id,maternal_id,case_id" > ${SAMPLESHEET}
 for N in $(seq 0 $((${#FQ1_SORT[@]} - 1))); do
     LANE=$(echo ${FQ1_SORT[$N]} | grep -Po '(?<=_)L\d{3}(?=_)')
+    LANE=${LANE:-1}
     echo ${SAMPLE_ID},${LANE},${FQ1_SORT[$N]},${FQ2_SORT[$N]},${SEX_CODE},2,,,$CASE_ID >> ${SAMPLESHEET}
 done
