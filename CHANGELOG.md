@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.1](https://github.com/gmc-norr/st2-analysis/compare/v1.4.0...v1.4.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* No lane splitting ([#152](https://github.com/gmc-norr/st2-analysis/issues/152)) ([bf55800](https://github.com/gmc-norr/st2-analysis/commit/bf558005bc0b5432a0b0c72aa56163bb8e448970))
+
 ## [1.4.0](https://github.com/gmc-norr/st2-analysis/compare/v1.3.4...v1.4.0) (2026-12-01)
 
 
